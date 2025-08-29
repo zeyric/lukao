@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>加州 DMV 路考指令｜刷题与发音</title>
+  <style>
+    :root{--bg:#0b1020;--card:#121a34;--ink:#e8ecff;--muted:#aab3d9;--accent:#8ab4ff;--accent2:#a3ffb3}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#1a2550,transparent),
+                 radial-gradient(800px 400px at 100% 0,#153a3a,transparent),
+                 var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+    .wrap{max-width:900px;margin:32px auto;padding:16px}
+    h1{font-size:clamp(20px,3.4vw,32px);letter-spacing:.2px;margin:0 0 6px}
+    .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+    .panel{display:grid;gap:12px;grid-template-columns:1fr}
+    @media(min-width:720px){.panel{grid-template-columns:1fr 280px}}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.04),transparent 40%),var(--card);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .en{font-size:clamp(22px,3.2vw,30px);font-weight:700;margin:0 0 12px;letter-spacing:.3px}
+    .zh{font-size:18px;color:var(--accent2);margin:10px 0 0;display:none}
+    .meta{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+    .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+    button,select,input[type="range"]{appearance:none;border:none;background:#1a244a;color:var(--ink);padding:10px 14px;border-radius:12px;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,.07)}
+    button:hover{filter:brightness(1.05)}
+    button.primary{background:#23306a;border-color:#2d3c82}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .muted{color:var(--muted)}
+    .counter{font-variant-numeric:tabular-nums}
+    .tag{padding:4px 8px;border-radius:999px;background:#1a244a;border:1px solid rgba(255,255,255,.07);font-size:12px}
+    .kbd{font:12px/1.2 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;background:#0f1733;border:1px solid #1f2a5a;border-radius:6px;padding:3px 6px;margin-left:6px;color:#b7c5ff}
+    a{color:var(--accent)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>加州 DMV 路考口令刷题｜离线网页</h1>
+    <div class="sub">一键发音，中文释义，<span class="counter" id="counter">1 / 1</span>。支持键盘快捷键：
+      <span class="kbd">Space 发音</span> <span class="kbd">→ 下一条</span> <span class="kbd">← 上一条</span> <span class="kbd">S 显示/隐藏中文</span>
+    </div>
+
+    <div class="panel">
+      <div class="card" id="card">
+        <div class="meta" id="meta"></div>
+        <div class="en" id="en">Loading…</div>
+        <div class="zh" id="zh"></div>
+        <div class="btns">
+          <button id="speak" class="primary">🔊 发音</button>
+          <button id="toggle">👁 显示中文</button>
+          <button id="prev">← 上一条</button>
+          <button id="next">下一条 →</button>
+          <button id="shuffle">🎲 打乱</button>
+          <button id="hard">⭐ 标记难点</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <div class="muted" style="margin-bottom:6px">发音设置</div>
+            <div class="row">
+              <label class="muted">语速 <input id="rate" type="range" min="0.6" max="1.2" step="0.05" value="0.9"/></label>
+              <label class="muted">音调 <input id="pitch" type="range" min="0.8" max="1.2" step="0.05" value="1"/></label>
+            </div>
+          </div>
+          <div>
+            <div class="muted" style="margin-bottom:6px">学习范围</div>
+            <div class="row">
+              <select id="filter">
+                <option value="all">全部</option>
+                <option value="command">指令</option>
+                <option value="word">单词</option>
+                <option value="dialog">考官问答</option>
+                <option value="maneuver">操作术语</option>
+                <option value="hard">只看难点⭐</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="muted" style="margin-top:10px">提示：遇到听不清，先抓关键词：left/right/straight/stop/lane/curb/signal/speed。</div>
+      </div>
+    </div>
+
+    <div class="sub" style="margin-top:14px">数据集涵盖：方向、变道、停车、坡道、倒车、并线/高速、礼让、限速、考官常问等。</div>
+  </div>
+
+<script>
+// ====== 数据集 ======
+const DATA = [
+  // 指令 commands
+  {t:'command', en:'Go straight.', zh:'直走。'},
+  {t:'command', en:'Turn left at the next intersection.', zh:'在下个路口左转。'},
+  {t:'command', en:'Turn right at the stop sign.', zh:'在停车标志处右转。'},
+  {t:'command', en:'Make a left turn here.', zh:'在这里左转。'},
+  {t:'command', en:'Make a right turn here.', zh:'在这里右转。'},
+  {t:'command', en:'Make a U-turn when it is safe.', zh:'安全时掉头。'},
+  {t:'command', en:'Change lanes to the left.', zh:'向左变道。'},
+  {t:'command', en:'Change lanes to the right.', zh:'向右变道。'},
+  {t:'command', en:'Merge into traffic.', zh:'并入车流。'},
+  {t:'command', en:'Merge onto the freeway.', zh:'并入高速。'},
+  {t:'command', en:'Exit the freeway at the next exit.', zh:'在下一个出口下高速。'},
+  {t:'command', en:'Keep up with traffic speed.', zh:'跟上车流速度。'},
+  {t:'command', en:'Do not exceed the speed limit.', zh:'不要超速。'},
+  {t:'command', en:'Pull over to the curb and stop.', zh:'靠边到路缘并停车。'},
+  {t:'command', en:'Park by the curb.', zh:'在路边停车。'},
+  {t:'command', en:'Back up about twenty feet.', zh:'倒车大约二十英尺。'},
+  {t:'command', en:'Back straight along the curb.', zh:'沿路缘直线倒车。'},
+  {t:'command', en:'Enter the intersection when safe.', zh:'安全时进入路口。'},
+  {t:'command', en:'Stop before the crosswalk.', zh:'在人行横道前停车。'},
+  {t:'command', en:'Complete the turn in the correct lane.', zh:'在正确车道完成转弯。'},
+  {t:'command', en:'Yield to pedestrians.', zh:'礼让行人。'},
+  {t:'command', en:'Yield to oncoming traffic.', zh:'礼让对向车辆。'},
+  {t:'command', en:'Watch for bicycles.', zh:'注意自行车。'},
+  {t:'command', en:'Keep both hands on the wheel.', zh:'双手握住方向盘。'},
+  {t:'command', en:'Stop at the limit line.', zh:'在停止线前停车。'},
+  {t:'command', en:'Turn on your left signal.', zh:'打左转向灯。'},
+  {t:'command', en:'Turn on your right signal.', zh:'打右转向灯。'},
+  {t:'command', en:'Turn off your signal.', zh:'关掉转向灯。'},
+  {t:'command', en:'Check your mirrors.', zh:'检查后视镜。'},
+  {t:'command', en:'Check your blind spot.', zh:'检查盲区。'},
+  {t:'command', en:'Go when ready.', zh:'准备好就走。'},
+  {t:'command', en:'Proceed when safe.', zh:'安全时前进。'},
+  {t:'command', en:'Make a complete stop.', zh:'完全停稳。'},
+  {t:'command', en:'Speed up to the limit.', zh:'加速到限速。'},
+  {t:'command', en:'Reduce your speed.', zh:'降低速度。'},
+  {t:'command', en:'Follow the road.', zh:'沿路行驶。'},
+  {t:'command', en:'Keep a safe distance.', zh:'保持安全距离。'},
+  {t:'command', en:'Enter the center left-turn lane.', zh:'进入中间的左转车道。'},
+  {t:'command', en:'Move back to the right lane.', zh:'回到右侧车道。'},
+
+  // 单词 words
+  {t:'word', en:'Left / Right / Straight', zh:'左 / 右 / 直走'},
+  {t:'word', en:'Lane / Turn lane', zh:'车道 / 转弯车道'},
+  {t:'word', en:'Curb / Shoulder', zh:'路缘 / 路肩'},
+  {t:'word', en:'Stop sign / Limit line', zh:'停车标志 / 停止线'},
+  {t:'word', en:'Signal / Hazard lights', zh:'转向灯 / 危险警示灯'},
+  {t:'word', en:'Merge / Yield', zh:'并线 / 礼让'},
+  {t:'word', en:'Speed limit / School zone', zh:'限速 / 学区慢行'},
+  {t:'word', en:'Crosswalk / Intersection', zh:'人行横道 / 交叉路口'},
+  {t:'word', en:'Blind spot / Mirror check', zh:'盲区 / 看镜子'},
+  {t:'word', en:'Freeway / Exit / Entrance', zh:'高速 / 出口 / 入口'},
+
+  // 操作术语 maneuvers
+  {t:'maneuver', en:'Parallel parking is not required in CA DMV test.', zh:'加州 DMV 路考不要求侧方位停车（通常）。'},
+  {t:'maneuver', en:'Uphill parking with curb: turn wheels away from curb.', zh:'上坡靠有路缘：车轮朝外。'},
+  {t:'maneuver', en:'Downhill parking with curb: turn wheels toward curb.', zh:'下坡靠有路缘：车轮朝向路缘。'},
+  {t:'maneuver', en:'No curb on hill: turn wheels toward the edge.', zh:'无路缘坡道：车轮朝向路边。'},
+
+  // 考官问答 dialog
+  {t:'dialog', en:'Do you understand the instructions?', zh:'你明白这些指令吗？'},
+  {t:'dialog', en:'Do you have any questions?', zh:'你有问题吗？'},
+  {t:'dialog', en:'When I say “begin,” start driving.', zh:'我说“开始”时，请开始驾驶。'},
+  {t:'dialog', en:'Please sign here.', zh:'请在这里签名。'},
+  {t:'dialog', en:'Please show me your permit and registration.', zh:'请出示学习驾照和车辆注册。'},
+];
+
+// ====== 状态 ======
+let index = 0;
+let view = 'all';
+let hardSet = new Set(JSON.parse(localStorage.getItem('dmv_hard')||'[]'));
+
+const $ = (id)=>document.getElementById(id);
+const enEl = $('en');
+const zhEl = $('zh');
+const metaEl = $('meta');
+const counterEl = $('counter');
+const filterSel = $('filter');
+
+function getPool(){
+  if(view==='hard'){
+    const arr = DATA.filter((_,i)=>hardSet.has(i));
+    return arr.length?arr:DATA; // 若空则回退全部
+  }
+  if(view==='all') return DATA;
+  return DATA.filter(x=>x.t===view);
+}
+
+function render(){
+  const pool = getPool();
+  if(index>=pool.length) index = 0;
+  if(index<0) index = pool.length-1;
+  const item = pool[index];
+  enEl.textContent = item.en;
+  zhEl.textContent = item.zh;
+  zhEl.style.display = zhEl.style.display || 'none';
+  metaEl.innerHTML = `<span class="tag">${label(item.t)}</span>`;
+  counterEl.textContent = `${index+1} / ${pool.length}`;
+}
+
+function label(t){
+  return {command:'指令', word:'单词', dialog:'问答', maneuver:'操作术语', hard:'难点'}[t]||t
+}
+
+function next(){index++;render();}
+function prev(){index--;render();}
+function shuffle(){
+  // Fisher-Yates 只对当前视图打乱索引序列
+  const pool = getPool();
+  // 建立一个映射到全局 DATA 的索引数组
+  // 为简洁，这里直接打乱 pool 的顺序副本并从头开始
+  const copy = [...pool];
+  for(let i=copy.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  // 用打乱后的集合替换当前视图的数据来源
+  window._shuffled = copy;
+  const oldGetPool = getPool;
+  getPool = ()=>window._shuffled || oldGetPool();
+  index = 0; render();
+}
+
+// ====== 语音 ======
+function speak(text=enEl.textContent){
+  if(!('speechSynthesis' in window)){
+    alert('当前浏览器不支持发音（SpeechSynthesis）。建议使用 Chrome 或 Edge。');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US';
+  u.rate = parseFloat(document.getElementById('rate').value);
+  u.pitch = parseFloat(document.getElementById('pitch').value);
+  // 尝试优先选用美式英文女声
+  const voices = speechSynthesis.getVoices();
+  const v = voices.find(v=>/en-US/i.test(v.lang)&&/female|samantha|allison|jenny|aria/i.test(v.name))
+           || voices.find(v=>/en-US/i.test(v.lang))
+           || voices[0];
+  if(v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+// ====== 事件 ======
+$('speak').onclick = ()=>speak();
+$('toggle').onclick = ()=>{
+  zhEl.style.display = zhEl.style.display==='none' ? 'block':'none';
+}
+$('next').onclick = next;
+$('prev').onclick = prev;
+$('shuffle').onclick = shuffle;
+$('hard').onclick = ()=>{
+  const pool = getPool();
+  const item = pool[index];
+  // 找到该条在 DATA 的原始位置
+  const globalIdx = DATA.findIndex(x=>x.en===item.en && x.zh===item.zh && x.t===item.t);
+  if(globalIdx>=0){
+    if(hardSet.has(globalIdx)) hardSet.delete(globalIdx); else hardSet.add(globalIdx);
+    localStorage.setItem('dmv_hard', JSON.stringify([...hardSet]));
+    // 给出简易反馈
+    $('hard').textContent = hardSet.has(globalIdx)?'⭐ 已标记':'⭐ 标记难点';
+  }
+}
+
+filterSel.onchange = ()=>{
+  view = filterSel.value;
+  // 取消自定义打乱
+  delete window._shuffled;
+  index = 0; render();
+}
+
+// 键盘快捷键
+window.addEventListener('keydown', (e)=>{
+  if(e.target.tagName==='INPUT' || e.target.tagName==='SELECT') return;
+  if(e.code==='Space'){e.preventDefault();speak();}
+  else if(e.key==='ArrowRight'){next();}
+  else if(e.key==='ArrowLeft'){prev();}
+  else if(e.key.toLowerCase()==='s'){$('toggle').click();}
+});
+
+// 初始
+render();
+</script>
+</body>
+</html>
